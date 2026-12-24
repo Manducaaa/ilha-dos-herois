@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ilha dos Heróis</title>
+<meta name="description" content="Jogo 3D de aventura, feito para ser acessível a pessoas autistas e pessoas com síndrome de Down.">
+<meta name="theme-color" content="#12324a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Jogo em 3D"></canvas>
+
+<div id="hud" hidden>
+  <div id="vida" role="img" aria-label="Corações"></div>
+  <div id="missao">
+    <ol id="passos" aria-label="Passos da missão"></ol>
+    <div id="missao-linha"><span id="missao-icone" aria-hidden="true"></span><strong id="missao-texto" aria-live="polite"></strong></div>
+    <div id="bussola"><span id="seta" aria-hidden="true">⬆</span><span id="distancia"></span></div>
+  </div>
+  <button id="b-pausa" class="redondo" aria-label="Pausar">⏸<small>Pausa</small></button>
+  <div id="aviso" role="status"></div>
+  <div id="joystick" aria-hidden="true"><div id="pino"></div></div>
+  <div id="acoes">
+    <button id="b-guia" class="redondo" aria-pressed="false">🧭<small>Me guia</small></button>
+    <button id="b-poder" class="redondo">✨<small>Poder</small></button>
+    <button id="b-lancar" class="redondo grande">⚡<small>Lançar</small></button>
+  </div>
+</div>
+
+<main id="telas">
+  <section class="cartao" id="t-entrada">
+    <h1>🏝️ Ilha dos Heróis</h1>
+    <p class="chamada">Desça na ilha. Desligue os robôs. Chegue ao portal!</p>
+    <button class="principal" id="b-entrar" disabled>▶️ Jogar</button>
+    <button class="secundario" data-ir="t-ajustes">⚙️ Som, voz e conforto</button>
+  </section>
+
+  <section class="cartao" id="t-heroi" hidden>
+    <h2>1. Escolha seu herói</h2>
+    <div class="opcoes" id="herois" role="radiogroup" aria-label="Herói"></div>
+    <h2>2. Escolha como jogar</h2>
+    <div class="opcoes" id="modos" role="radiogroup" aria-label="Modo"></div>
+    <button class="secundario" data-ir="t-especial">⭐ Traje dourado</button>
+    <button class="principal" id="b-comecar">▶️ Começar</button>
+    <div class="linha">
+      <button class="secundario" data-ir="t-ajuda">❓ Como jogar</button>
+      <button class="secundario" data-ir="t-ajustes">⚙️ Som, voz e conforto</button>
+    </div>
+  </section>
+
+  <section class="cartao" id="t-especial" hidden>
+    <h2>⭐ Traje dourado</h2>
+    <p>O traje muda só a cor do herói. O jogo inteiro é grátis sem ele.</p>
+    <div id="pagamento"></div>
+    <button class="secundario" data-voltar>⬅️ Voltar</button>
+  </section>
+
+  <section class="cartao" id="t-ajuda" hidden>
+    <h2>Como jogar</h2>
+    <ol class="historia">
+      <li><b>🪂 Descer.</b> Você chega na ilha.</li>
+      <li><b>📦 Pegar o lançador.</b> Ande até a luz azul.</li>
+      <li><b>🤖 Desligar os robôs.</b> Eles viram estrelas. Ninguém se machuca.</li>
+      <li><b>🌈 Entrar no portal.</b> Você venceu!</li>
+    </ol>
+    <table>
+      <tr><th scope="row">Andar</th><td>Setas, W A S D ou a bolinha na tela</td></tr>
+      <tr><th scope="row">Olhar em volta</th><td>Arrastar o mouse ou o dedo</td></tr>
+      <tr><th scope="row">⚡ Lançar</th><td>Espaço. A mira é automática.</td></tr>
+      <tr><th scope="row">✨ Poder</th><td>Tecla E</td></tr>
+      <tr><th scope="row">🧭 Me guia</th><td>Tecla G. O herói anda sozinho até o lugar certo.</td></tr>
+      <tr><th scope="row">⏸ Pausa</th><td>Tecla P ou Esc</td></tr>
+    </table>
+    <p>Se os corações acabarem, você descansa e continua. Nada é perdido.</p>
+    <button class="principal" data-voltar>⬅️ Voltar</button>
+  </section>
+
+  <section class="cartao" id="t-ajustes" hidden>
+    <h2>⚙️ Som, voz e conforto</h2>
+    <div id="lista-ajustes"></div>
+    <button class="principal" data-voltar>✅ Pronto</button>
+  </section>
+
+  <section class="cartao" id="t-pausa" hidden>
+    <h2>⏸ Pausa</h2>
+    <p>O jogo está parado. Pode descansar o tempo que quiser.</p>
+    <button class="principal" id="b-continuar">▶️ Continuar</button>
+    <button class="secundario" data-ir="t-calma">🫧 Cantinho calmo</button>
+    <button class="secundario" data-ir="t-ajustes">⚙️ Som, voz e conforto</button>
+    <button class="secundario" data-ir="t-ajuda">❓ Como jogar</button>
+    <button class="secundario" id="b-sair">🏠 Sair do jogo</button>
+  </section>
+
+  <section class="cartao" id="t-calma" hidden>
+    <h2>🫧 Cantinho calmo</h2>
+    <div id="bolha" aria-hidden="true"></div>
+    <p class="chamada">Puxe o ar devagar.<br>Solte o ar devagar.</p>
+    <button class="principal" data-voltar>⬅️ Voltar</button>
+  </section>
+
+  <section class="cartao" id="t-vitoria" hidden>
+    <h2>🌈 Você conseguiu!</h2>
+    <p class="chamada" id="resumo"></p>
+    <button class="principal" id="b-denovo">🔁 Jogar de novo</button>
+    <button class="secundario" id="b-inicio">🏠 Trocar herói</button>
+  </section>
+
+  <section class="cartao" id="t-erro" hidden>
+    <h2>O jogo não abriu</h2>
+    <p id="erro-texto"></p>
+    <button class="principal" onclick="location.reload()">🔁 Tentar de novo</button>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>
