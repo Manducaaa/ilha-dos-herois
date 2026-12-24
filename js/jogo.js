@@ -29,7 +29,8 @@ export function criarJogo(THREE, eventos) {
   let semente = 7;
   const sorte = () => { semente = (semente * 16807) % 2147483647; return semente / 2147483647; };
 
-  const mat = (cor, extra = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: .8, flatShading: true, ...extra });
+  // Lambert é bem mais leve que o material padrão em placas de vídeo integradas.
+  const mat = (cor, { roughness, metalness, ...extra } = {}) => new THREE.MeshLambertMaterial({ color: cor, flatShading: true, ...extra });
   const luz = (cor, forca = 1.4) => mat(cor, { emissive: cor, emissiveIntensity: forca, roughness: .4 });
   function malha(geo, material, x = 0, y = 0, z = 0, pai = cena) {
     const m = new THREE.Mesh(geo, material);
@@ -40,7 +41,7 @@ export function criarJogo(THREE, eventos) {
   // ---------- Mundo ----------
   cena.add(new THREE.HemisphereLight(0xdff4ff, 0x6d8a58, 1.7));
   const sol = new THREE.DirectionalLight(0xffe7bd, 3);
-  sol.shadow.mapSize.set(2048, 2048);
+  sol.shadow.mapSize.set(1024, 1024);
   Object.assign(sol.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 160 });
   sol.shadow.bias = -.0006; sol.shadow.normalBias = .05;
   cena.add(sol, sol.target);
@@ -68,7 +69,7 @@ export function criarJogo(THREE, eventos) {
   }
   malha(chaoGeo, mat(0xffffff, { vertexColors: true })).castShadow = false;
 
-  const marGeo = new THREE.PlaneGeometry(700, 700, 70, 70).rotateX(-Math.PI / 2);
+  const marGeo = new THREE.PlaneGeometry(700, 700, 44, 44).rotateX(-Math.PI / 2);
   const mar = malha(marGeo, mat(0x2c9dbb, { transparent: true, opacity: .86, roughness: .25, metalness: .1 }));
   mar.castShadow = false;
 
@@ -145,8 +146,9 @@ export function criarJogo(THREE, eventos) {
     malha(new THREE.BoxGeometry(1.7, .9, 1.2), mat(0x7a4fc0), 0, .45, 0, g);
     malha(new THREE.BoxGeometry(.3, .92, 1.24), mat(0xffcf4d), 0, .45, 0, g);
     tampa.position.set(0, .9, -.6); g.add(tampa);
-    malha(new THREE.CylinderGeometry(.6, .6, 1.7, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), mat(0x8f63d8), 0, 0, .6, tampa).rotation.x = -Math.PI / 2;
-    malha(new THREE.OctahedronGeometry(.24), luz(0xffd75e, .9), 0, .1, 1.25, tampa);
+    malha(new THREE.BoxGeometry(1.85, .42, 1.35), mat(0x9a70e0), 0, .2, .6, tampa);
+    malha(new THREE.BoxGeometry(.32, .45, 1.39), mat(0xffcf4d), 0, .2, .6, tampa);
+    malha(new THREE.OctahedronGeometry(.24), luz(0xffd75e, .9), 0, .1, 1.32, tampa);
     const estrela = malha(new THREE.OctahedronGeometry(.32), luz(0xffd75e, .9), 0, 2.2, 0, g);
     return { g, tampa, estrela, x, z, aberta: 0 };
   }
@@ -530,6 +532,7 @@ export function criarJogo(THREE, eventos) {
     if (avisoT > 0 && (avisoT -= dt) <= 0) $('aviso').classList.remove('ver');
   }
 
+  let lento = false;
   const olhar = new THREE.Vector3(), destino = new THREE.Vector3();
   function posicionarCamera(k) {
     const p = heroi.position, d = e.noOnibus ? 17 : e.cair > 6 ? 13 : 8.5;
@@ -559,21 +562,25 @@ export function criarJogo(THREE, eventos) {
       p.needsUpdate = true;
       for (const n of nuvens) { n.position.x += dt * .8; if (n.position.x > 190) n.position.x = -190; }
     }
-    if (renderer.shadowMap.enabled !== ajustes.sombras) { renderer.shadowMap.enabled = sol.castShadow = ajustes.sombras; cena.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+    const sombras = ajustes.sombras && !lento;
+    if (renderer.shadowMap.enabled !== sombras) { renderer.shadowMap.enabled = sol.castShadow = sombras; cena.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
     sol.target.position.copy(heroi.position); sol.position.copy(heroi.position).add({ x: 38, y: 62, z: 30 });
     ceu.position.copy(camera.position);
     renderer.render(cena, camera);
   }
-  let antes = performance.now();
-  renderer.setAnimationLoop(agora => { const dt = Math.min(.1, (agora - antes) / 1000); antes = agora; medir(dt); avancar(dt); desenhar(dt); });
+  let antes = performance.now(), nitidez = 1, soma = 0, quadros = 0;
+  renderer.setAnimationLoop(agora => { const real = (agora - antes) / 1000, dt = Math.min(.1, real); antes = agora; medir(real); avancar(dt); desenhar(dt); });
   // Aparelho lento: baixa a nitidez aos poucos para o jogo continuar fluido.
-  let nitidez = 1.5, soma = 0, quadros = 0;
+  // Se ainda não bastar, tira as sombras até a página ser recarregada.
   function medir(dt) {
-    if (estado !== 'jogando' || dt >= .1) return;
+    // Mais de 1 segundo entre quadros é aba escondida, não lentidão.
+    if (estado !== 'jogando' || dt > 1) return;
     soma += dt; quadros++;
     if (soma < 3) return;
     // 30 quadros pode ser só economia de bateria do navegador; abaixo disso é lentidão.
-    if (quadros / soma < 25 && nitidez > .7) { nitidez = Math.max(.7, Math.min(nitidez, devicePixelRatio) - .25); tamanho(); }
+    if (quadros / soma < 25) {
+      if (nitidez > .7) { nitidez = Math.max(.7, Math.min(nitidez, devicePixelRatio) - .25); tamanho(); } else lento = true;
+    }
     soma = quadros = 0;
   }
   function tamanho() {
@@ -633,6 +640,7 @@ export function criarJogo(THREE, eventos) {
   $('b-guia').onclick = () => mudarGuia(!guia);
 
   return {
+
     comecar, vitrine, sair: vitrine, jogando,
     pausar(v) { if (e) { estado = v ? 'pausa' : 'jogando'; teclas.clear(); lancando = false; soltarJoy(); $('hud').hidden = v; } },
     // Usado nos testes: avança o tempo e informa a situação.
