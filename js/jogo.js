@@ -4,13 +4,18 @@ const $ = id => document.getElementById(id);
 const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 const suave = (a, b, x) => { const t = limitar((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const altura = (x, z) => {
-  const s = suave(105, 80, Math.hypot(x, z));
+  const s = suave(158, 130, Math.hypot(x, z));
   const morros = (Math.sin(x * .05) * Math.cos(z * .045) + Math.sin(x * .021 + z * .03)) * 1.2;
   return -3 + (6.2 + morros) * s;
 };
-const LIMITE = 86, CORACOES = 5;
-const INICIO = { x: 0, z: 62 }, CAIXA = { x: 6, z: 44 }, PORTAL = { x: 0, z: -48 };
-const PASSOS = [['🪂', 'Desça na ilha'], ['📦', 'Pegue o lançador'], ['🤖', 'Desligue os robôs'], ['🌈', 'Entre no portal']];
+const LIMITE = 135, CORACOES = 5, ALTURA_ONIBUS = 46;
+const PORTAL = { x: 0, z: -90 };
+const caminho = z => Math.sin(z * .07) * 5;
+const PREMIOS = [
+  ['❤️', 'Corações cheios!'], ['🛡️', 'Escudo por 10 segundos!'], ['👟', 'Super corrida!'],
+  ['⚡', 'Raio triplo!'], ['🎩', 'Chapéu novo!'], ['✨', 'Poder pronto!'],
+];
+const PASSOS = [['🚌', 'Pule do ônibus'], ['📦', 'Pegue o lançador'], ['🤖', 'Desligue os robôs'], ['🌈', 'Entre no portal']];
 
 export function criarJogo(THREE, eventos) {
   const renderer = new THREE.WebGLRenderer({ canvas: $('tela'), antialias: true, powerPreference: 'high-performance' });
@@ -18,7 +23,7 @@ export function criarJogo(THREE, eventos) {
   renderer.toneMappingExposure = .92;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const cena = new THREE.Scene();
-  cena.fog = new THREE.Fog(0xbfe3ee, 70, 230);
+  cena.fog = new THREE.Fog(0xbfe3ee, 85, 290);
   const camera = new THREE.PerspectiveCamera(58, 1, .1, 600);
   // Mapa sempre igual: previsibilidade ajuda quem joga.
   let semente = 7;
@@ -47,7 +52,7 @@ export function criarJogo(THREE, eventos) {
   }));
   cena.add(ceu);
 
-  const chaoGeo = new THREE.PlaneGeometry(260, 260, 130, 130).rotateX(-Math.PI / 2);
+  const chaoGeo = new THREE.PlaneGeometry(350, 350, 160, 160).rotateX(-Math.PI / 2);
   {
     const p = chaoGeo.attributes.position, cores = new Float32Array(p.count * 3), c = new THREE.Color();
     for (let i = 0; i < p.count; i++) {
@@ -55,7 +60,7 @@ export function criarJogo(THREE, eventos) {
       p.setY(i, y);
       const v = sorte() * .05;
       if (y < 1.1) c.setHSL(.12, .5, .72 + v); else c.setHSL(.27 - y * .008, .42, .37 + v);
-      if (Math.abs(x - Math.sin(z * .07) * 5) < 2.6 && z < 64 && z > -48) c.setHSL(.1, .4, .62 + v);
+      if (Math.abs(x - caminho(z)) < 2.6 && z < 118 && z > -90) c.setHSL(.1, .4, .62 + v);
       c.toArray(cores, i * 3);
     }
     chaoGeo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
@@ -67,26 +72,20 @@ export function criarJogo(THREE, eventos) {
   const mar = malha(marGeo, mat(0x2c9dbb, { transparent: true, opacity: .86, roughness: .25, metalness: .1 }));
   mar.castShadow = false;
 
+  // Lugares das caixas surpresa: sempre os mesmos.
+  const LOOT = [[3, 88], [-8, 66], [2, 50], [1, 30], [7.5, 14], [-5.5, -6], [-1.5, -26], [-3, -46], [8, -66], [22, 40], [-24, 20], [28, -20], [-30, -40], [52, 30], [-55, 44]];
   const obstaculos = [];
-  const livre = (x, z, r) => Math.abs(x - Math.sin(z * .07) * 5) > r + 3 && Math.hypot(x - PORTAL.x, z - PORTAL.z) > 11
-    && Math.hypot(x - CAIXA.x, z - CAIXA.z) > 6 && Math.hypot(x - INICIO.x, z - INICIO.z) > 7 && Math.hypot(x - 5, z + 26) > 13 && obstaculos.every(o => Math.hypot(x - o.x, z - o.z) > r + o.r + 1.5);
+  const livre = (x, z, r) => Math.abs(x - caminho(z)) > r + 3 && Math.hypot(x - PORTAL.x, z - PORTAL.z) > 11
+    && Math.hypot(x - 5, z + 68) > 13 && LOOT.every(([a, b]) => Math.hypot(x - a, z - b) > r + 3) && obstaculos.every(o => Math.hypot(x - o.x, z - o.z) > r + o.r + 1.5);
   function espalhar(qtd, r, criar) {
     for (let n = 0, t = 0; n < qtd && t < qtd * 12; t++) {
-      const a = sorte() * Math.PI * 2, d = Math.sqrt(sorte()) * 78, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const a = sorte() * Math.PI * 2, d = Math.sqrt(sorte()) * 124, x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (!livre(x, z, r)) continue;
       criar(x, altura(x, z), z, n++); obstaculos.push({ x, z, r });
     }
   }
   const casas = [[0xe8b04b, 0x9b4c3a], [0x79b8c9, 0x35566b], [0xdc8f7e, 0x5c4a6b], [0xa9c77a, 0x6b5139], [0xe6d6b5, 0x3f7263]];
-  espalhar(9, 4.4, (x, y, z, n) => {
-    const g = new THREE.Group(), [parede, telhado] = casas[n % 5];
-    g.position.set(x, y - .3, z); g.rotation.y = Math.floor(sorte() * 4) * Math.PI / 2; cena.add(g);
-    malha(new THREE.BoxGeometry(6, 4, 5), mat(parede), 0, 2, 0, g);
-    malha(new THREE.ConeGeometry(5.2, 2.6, 4).rotateY(Math.PI / 4), mat(telhado), 0, 5.3, 0, g);
-    malha(new THREE.BoxGeometry(1.3, 2.4, .2), mat(0x5a3d2b), 0, 1.4, 2.5, g);
-    for (const s of [-1, 1]) malha(new THREE.BoxGeometry(1, 1, .2), luz(0xffe6a3, .5), s * 1.9, 2.3, 2.5, g);
-  });
-  const TOTAL = 150, fake = new THREE.Object3D();
+  const TOTAL = 270, fake = new THREE.Object3D();
   const lote = (geo, material, qtd) => { const m = new THREE.InstancedMesh(geo, material, qtd); m.castShadow = m.receiveShadow = true; m.count = 0; m.frustumCulled = false; cena.add(m); return m; };
   const por = (m, x, y, z, s, giro = 0, cor) => {
     fake.position.set(x, y, z); fake.rotation.set(0, giro, 0); fake.scale.setScalar(s); fake.updateMatrix();
@@ -95,28 +94,62 @@ export function criarJogo(THREE, eventos) {
   const tronco = lote(new THREE.CylinderGeometry(.22, .38, 3, 6).translate(0, 1.5, 0), mat(0x75513a), TOTAL);
   const copas = [0, 1, 2].map(i => lote(new THREE.ConeGeometry(2.1 - i * .5, 2.3, 7).translate(0, 3.1 + i * 1.25, 0), mat(0xffffff), TOTAL));
   const tinta = new THREE.Color();
+  const pecas = [
+    lote(new THREE.BoxGeometry(6, 4, 5).translate(0, 2, 0), mat(0xffffff), 20),
+    lote(new THREE.ConeGeometry(5.2, 2.6, 4).rotateY(Math.PI / 4).translate(0, 5.3, 0), mat(0xffffff), 20),
+    lote(new THREE.BoxGeometry(1.3, 2.4, .2).translate(0, 1.4, 2.5), mat(0x5a3d2b), 20),
+    lote(new THREE.BoxGeometry(1, 1, .2).translate(-1.9, 2.3, 2.5), luz(0xffe6a3, .5), 20),
+    lote(new THREE.BoxGeometry(1, 1, .2).translate(1.9, 2.3, 2.5), luz(0xffe6a3, .5), 20),
+  ];
+  espalhar(20, 4.4, (x, y, z, n) => {
+    const giro = Math.floor(sorte() * 4) * Math.PI / 2;
+    pecas.forEach((m, i) => por(m, x, y - .3, z, 1, giro, i < 2 ? tinta.setHex(casas[n % 5][i]) : undefined));
+  });
   espalhar(TOTAL, .8, (x, y, z) => {
     const s = .8 + sorte() * .7, g = sorte() * 6; tinta.setHSL(.29 + sorte() * .09, .45, .3 + sorte() * .1);
     por(tronco, x, y - .2, z, s, g); copas.forEach(c => por(c, x, y - .2, z, s, g, tinta));
   });
-  const pedras = lote(new THREE.DodecahedronGeometry(1), mat(0x8c969b), 40);
-  espalhar(40, 1.1, (x, y, z) => por(pedras, x, y + .2, z, .7 + sorte() * .6, sorte() * 6));
-  const grama = lote(new THREE.ConeGeometry(.09, .55, 3).translate(0, .25, 0), mat(0x7fae4d), 2600);
+  const pedras = lote(new THREE.DodecahedronGeometry(1), mat(0x8c969b), 70);
+  espalhar(70, 1.1, (x, y, z) => por(pedras, x, y + .2, z, .7 + sorte() * .6, sorte() * 6));
+  const grama = lote(new THREE.ConeGeometry(.09, .55, 3).translate(0, .25, 0), mat(0x7fae4d), 4200);
   grama.castShadow = false;
-  for (let i = 0; i < 2600; i++) {
-    const a = sorte() * 6.283, d = Math.sqrt(sorte()) * 82, x = Math.cos(a) * d, z = Math.sin(a) * d, y = altura(x, z);
-    if (y > 1.2 && Math.abs(x - Math.sin(z * .07) * 5) > 3) por(grama, x, y - .05, z, .7 + sorte() * .8, a);
+  for (let i = 0; i < 4200; i++) {
+    const a = sorte() * 6.283, d = Math.sqrt(sorte()) * 130, x = Math.cos(a) * d, z = Math.sin(a) * d, y = altura(x, z);
+    if (y > 1.2 && Math.abs(x - caminho(z)) > 3) por(grama, x, y - .05, z, .7 + sorte() * .8, a);
   }
   const nuvens = [];
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
     for (let j = 0; j < 4; j++) malha(new THREE.IcosahedronGeometry(4 + sorte() * 3, 1), mat(0xffffff, { fog: false }), j * 5 - 8, sorte() * 2, sorte() * 4, g).castShadow = false;
-    g.position.set(sorte() * 340 - 170, 58 + sorte() * 20, sorte() * 340 - 170); cena.add(g); nuvens.push(g);
+    g.position.set(sorte() * 340 - 170, 72 + sorte() * 20, sorte() * 340 - 170); cena.add(g); nuvens.push(g);
   }
 
   // ---------- Objetos da missão ----------
   const caixa = new THREE.Group(); cena.add(caixa);
-  caixa.position.set(CAIXA.x, altura(CAIXA.x, CAIXA.z), CAIXA.z);
+
+  // Ônibus voador: passa por cima da ilha, sempre no mesmo caminho.
+  const onibus = new THREE.Group(); cena.add(onibus);
+  malha(new THREE.BoxGeometry(3.4, 3, 10), mat(0xf2b632), 0, 0, 0, onibus);
+  malha(new THREE.BoxGeometry(3.5, 1.1, 8.6), luz(0xbfeaf7, .35), 0, .5, 0, onibus);
+  malha(new THREE.BoxGeometry(2.9, 1.3, .2), luz(0xbfeaf7, .35), 0, .5, 5, onibus);
+  malha(new THREE.BoxGeometry(3.55, .35, 10.1), mat(0xe2673a), 0, -.6, 0, onibus);
+  malha(new THREE.BoxGeometry(15, .3, 2.6), mat(0x3f8fd0), 0, .9, .5, onibus);
+  malha(new THREE.BoxGeometry(5, .25, 1.4), mat(0x3f8fd0), 0, 1.7, -4.4, onibus);
+  for (const x of [-1.7, 1.7]) for (const z of [-3, 3]) malha(new THREE.CylinderGeometry(.7, .7, .5, 12).rotateZ(Math.PI / 2), mat(0x2b3440), x, -1.6, z, onibus);
+  const helices = [-5, 5].map(x => malha(new THREE.BoxGeometry(2.6, .25, .12), mat(0xe8edf0), x, .9, 2, onibus));
+  for (const z of [4.95]) for (const x of [-1.1, 1.1]) malha(new THREE.SphereGeometry(.28, 10, 8), luz(0xfff3c4, .8), x, -.6, z + .1, onibus);
+
+  function criarLoot(x, z) {
+    const g = new THREE.Group(), tampa = new THREE.Group(); cena.add(g);
+    g.position.set(x, altura(x, z), z); g.scale.setScalar(1.25);
+    malha(new THREE.BoxGeometry(1.7, .9, 1.2), mat(0x7a4fc0), 0, .45, 0, g);
+    malha(new THREE.BoxGeometry(.3, .92, 1.24), mat(0xffcf4d), 0, .45, 0, g);
+    tampa.position.set(0, .9, -.6); g.add(tampa);
+    malha(new THREE.CylinderGeometry(.6, .6, 1.7, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), mat(0x8f63d8), 0, 0, .6, tampa).rotation.x = -Math.PI / 2;
+    malha(new THREE.OctahedronGeometry(.24), luz(0xffd75e, .9), 0, .1, 1.25, tampa);
+    const estrela = malha(new THREE.OctahedronGeometry(.32), luz(0xffd75e, .9), 0, 2.2, 0, g);
+    return { g, tampa, estrela, x, z, aberta: 0 };
+  }
   malha(new THREE.BoxGeometry(1.7, 1.1, 1.2), mat(0x2f5f93), 0, .55, 0, caixa);
   malha(new THREE.BoxGeometry(1.8, .2, 1.3), luz(0x6fd9ff, .8), 0, 1.15, 0, caixa);
 
@@ -144,9 +177,10 @@ export function criarJogo(THREE, eventos) {
     malha(new THREE.SphereGeometry(.34, 18, 14), pele, 0, 2.02, 0, corpo);
     malha(new THREE.SphereGeometry(.38, 18, 10, 0, 6.283, 0, 1.45), roupa, 0, 2.07, -.02, corpo);
     for (const s of [-1, 1]) malha(new THREE.SphereGeometry(.055, 8, 8), escuro, s * .13, 2, .315, corpo);
-    if (h.id === 'faisca') malha(new THREE.ConeGeometry(.14, .6, 6), claro, 0, 2.62, -.02, corpo);
-    if (h.id === 'onda') malha(new THREE.TorusGeometry(.38, .07, 8, 20).rotateX(Math.PI / 2), claro, 0, 2.17, -.02, corpo);
-    if (h.id === 'brisa') for (const s of [-1, 1]) malha(new THREE.ConeGeometry(.12, .55, 5), claro, s * .32, 2.45, -.05, corpo).rotation.z = -s * .6;
+    const enfeite = new THREE.Group(); corpo.add(enfeite);
+    if (h.id === 'faisca') malha(new THREE.ConeGeometry(.14, .6, 6), claro, 0, 2.62, -.02, enfeite);
+    if (h.id === 'onda') malha(new THREE.TorusGeometry(.38, .07, 8, 20).rotateX(Math.PI / 2), claro, 0, 2.17, -.02, enfeite);
+    if (h.id === 'brisa') for (const s of [-1, 1]) malha(new THREE.ConeGeometry(.12, .55, 5), claro, s * .32, 2.45, -.05, enfeite).rotation.z = -s * .6;
     const capa = malha(new THREE.BoxGeometry(.72, 1.1, .05).translate(0, -.55, 0), claro, 0, 1.68, -.38, corpo);
     capa.rotation.x = .15;
     const membro = (x, y, comp, m) => { const g = new THREE.Group(); g.position.set(x, y, 0); corpo.add(g); malha(new THREE.CapsuleGeometry(.12, comp, 3, 8), m, 0, -comp / 2 - .05, 0, g); return g; };
@@ -163,7 +197,7 @@ export function criarJogo(THREE, eventos) {
     para.visible = false;
     const escudo = new THREE.Mesh(new THREE.SphereGeometry(1.6, 20, 14), new THREE.MeshBasicMaterial({ color: 0x8fe0f0, transparent: true, opacity: .28, depthWrite: false }));
     escudo.position.y = 1.2; escudo.visible = false; heroi.add(escudo);
-    partes = { corpo, capa, be, bd, pe, pd, lancador, para, escudo };
+    partes = { enfeite, corpo, capa, be, bd, pe, pd, lancador, para, escudo };
   }
 
   // ---------- Robôs, raios, estrelas ----------
@@ -182,6 +216,17 @@ export function criarJogo(THREE, eventos) {
   }
   const geoRaio = new THREE.SphereGeometry(.2, 10, 8), matRaio = luz(0x6fd9ff, 1.8), matBola = luz(0xf2a541, 1);
   const geoEstrela = new THREE.OctahedronGeometry(.22), matEstrela = luz(0xffd75e, .8);
+  const chapeus = [
+    g => { malha(new THREE.CylinderGeometry(.55, .55, .07, 16), mat(0x2b3440), 0, 2.38, -.02, g); malha(new THREE.CylinderGeometry(.34, .34, .6, 16), mat(0x2b3440), 0, 2.7, -.02, g); malha(new THREE.CylinderGeometry(.35, .35, .12, 16), mat(0xe85d5d), 0, 2.5, -.02, g); },
+    g => { malha(new THREE.CylinderGeometry(.4, .34, .3, 8, 1, true), mat(0xffcf4d, { side: THREE.DoubleSide, metalness: .4, roughness: .35 }), 0, 2.5, -.02, g); for (let i = 0; i < 8; i++) malha(new THREE.ConeGeometry(.09, .26, 4), mat(0xffcf4d), Math.cos(i * .785) * .38, 2.75, Math.sin(i * .785) * .38 - .02, g); },
+    g => { malha(new THREE.ConeGeometry(.36, .85, 12), mat(0x4a90d9), 0, 2.8, -.02, g); malha(new THREE.SphereGeometry(.13, 10, 8), luz(0xffd75e, .6), 0, 3.25, -.02, g); },
+  ];
+  function porChapeu() {
+    if (partes.chapeu) partes.corpo.remove(partes.chapeu);
+    if (partes.enfeite) partes.enfeite.visible = false;
+    partes.chapeu = new THREE.Group(); partes.corpo.add(partes.chapeu);
+    chapeus[e.chapeu++ % chapeus.length](partes.chapeu);
+  }
   const geoCoracao = (() => { const s = new THREE.Shape(); s.moveTo(0, -.5); s.bezierCurveTo(-1, .2, -.5, .9, 0, .4); s.bezierCurveTo(.5, .9, 1, .2, 0, -.5); return new THREE.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false }).translate(0, 0, -.11); })();
   const onda = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: .8 }));
   onda.visible = false; cena.add(onda);
@@ -204,28 +249,32 @@ export function criarJogo(THREE, eventos) {
     if (voz) falar(txt);
   }
   function passo(n) { e.passo = n; desenharMissao(); $('b-lancar').disabled = n < 2; }
-  function limparCena() { if (e) for (const o of [...e.robos, ...e.raios, ...e.estrelas, ...e.coracoes]) cena.remove(o.g); }
+  function limparCena() { if (e) for (const o of [...e.robos, ...e.raios, ...e.estrelas, ...e.coracoes, ...e.loot]) cena.remove(o.g); }
+  const rotulo = (id, txt) => { const s = $(id).lastChild; if (s.textContent !== txt) s.textContent = txt; };
   function mudarGuia(v) { guia = v; $('b-guia').setAttribute('aria-pressed', v); }
 
   function comecar(h, modo) {
     limparCena(); vestir(h); semente = 99;
-    e = { h, modo, passo: 0, vida: CORACOES, robos: [], raios: [], estrelas: [], coracoes: [], desligados: 0, recarga: 0, poder: 0, efeito: 0, protegido: 0, zonaT: 0, foraT: 0, avisouZona: false, cair: ajustes.menosMovimento ? 0 : 26, ondaT: 0 };
-    heroi.position.set(INICIO.x, altura(INICIO.x, INICIO.z) + e.cair, INICIO.z);
+    e = { h, modo, passo: 0, vida: CORACOES, robos: [], raios: [], estrelas: [], coracoes: [], desligados: 0, recarga: 0, poder: 0, efeito: 0, protegido: 0, zonaT: 0, foraT: 0, avisouZona: false, cair: 0, ondaT: 0,
+      noOnibus: true, pulo: 0, vy: 0, correndo: false, festa: 0, corrida: 0, triplo: 0, chapeu: 0, abertas: 0, loot: LOOT.map(([x, z]) => criarLoot(x, z)) };
+    onibus.position.set(caminho(118), ALTURA_ONIBUS, 118); onibus.rotation.set(0, Math.PI, 0); onibus.visible = true;
+    heroi.position.copy(onibus.position).y += 1.5;
+    $('b-correr').setAttribute('aria-pressed', false);
     heroi.rotation.set(0, Math.PI, 0);
     angulo = Math.PI; elev = .34; giroLivre = 0; mudarGuia(false); lancando = false; teclas.clear();
     for (let i = 0; i < modo.robos; i++) {
-      const a = i * 2.4, d = 14 + (i / modo.robos) * 30;
-      const x = PORTAL.x + Math.cos(a) * d, z = PORTAL.z + 36 + Math.sin(a) * d * .8;
-      const f = Math.min(1, 74 / Math.hypot(x, z));
+      const a = i * 2.4, d = 14 + (i / modo.robos) * 48;
+      const x = Math.cos(a) * d, z = -22 + Math.sin(a) * d * .9;
+      const f = Math.min(1, 118 / Math.hypot(x, z));
       e.robos.push(criarRobo(x * f, z * f, modo.vidaRobo));
     }
-    for (let i = 0; i < 7; i++) {
-      const z = 34 - i * 12, x = Math.sin(z * .07) * 5 + (i % 2 ? 5 : -5);
+    for (let i = 0; i < 9; i++) {
+      const z = 48 - i * 15, x = caminho(z) + (i % 2 ? 2 : -2);
       const g = malha(geoCoracao, luz(0xe85d75, .5), x, altura(x, z) + 1.2, z); e.coracoes.push({ g });
     }
-    partes.para.visible = e.cair > 0; caixa.visible = true; farol.visible = true; muro.visible = modo.zona > 0;
+    caixa.visible = false; farol.visible = false; muro.visible = modo.zona > 0;
     $('hud').hidden = false; estado = 'jogando';
-    desenharVida(); passo(e.cair ? 0 : 1); posicionarCamera(1);
+    desenharVida(); passo(0); avisar('Aperte Pular quando quiser!', false); posicionarCamera(1);
     document.activeElement?.blur();
   }
 
@@ -245,8 +294,51 @@ export function criarJogo(THREE, eventos) {
     const alvo = maisPerto(26), de = heroi.position.clone().setY(heroi.position.y + 1.5);
     const dir = new THREE.Vector3(Math.sin(heroi.rotation.y), 0, Math.cos(heroi.rotation.y));
     if (alvo) { dir.copy(alvo.g.position).setY(alvo.g.position.y + 1.7).sub(de).normalize(); heroi.rotation.y = Math.atan2(dir.x, dir.z); }
-    e.raios.push({ g: malha(geoRaio, matRaio, de.x + dir.x, de.y, de.z + dir.z), v: dir.multiplyScalar(34), vida: 1, amigo: true });
+    for (const giro of e.triplo > 0 ? [0, -.16, .16] : [0]) {
+      const v = dir.clone().applyAxisAngle(heroi.up, giro);
+      e.raios.push({ g: malha(geoRaio, matRaio, de.x + v.x, de.y, de.z + v.z), v: v.multiplyScalar(34), vida: 1, amigo: true, dano: giro ? 1 : e.triplo > 0 ? 2 : 1 });
+    }
     tocar('lancar');
+  }
+  function pular() {
+    if (e.noOnibus) {
+      e.noOnibus = false; e.cair = heroi.position.y - altura(heroi.position.x, heroi.position.z);
+      partes.para.visible = true; tocar('pulo'); avisar('Você pulou! Olha o paraquedas.');
+    } else if (!e.cair && !e.pulo) { e.vy = 8.5; e.pulo = .01; tocar('pulo'); }
+  }
+  function correr() { e.correndo = !e.correndo; $('b-correr').setAttribute('aria-pressed', e.correndo); }
+  function festejar() { if (!e.noOnibus && !e.cair && !e.festa) { e.festa = 2.5; tocar('item'); soltarEstrelas(heroi.position, 2.4); } }
+  function soltarEstrelas(p, alto) {
+    if (ajustes.menosMovimento) return;
+    for (let i = 0; i < 10; i++) {
+      const a = i * .628;
+      e.estrelas.push({ g: malha(geoEstrela, matEstrela, p.x, p.y + alto, p.z), v: new THREE.Vector3(Math.cos(a) * 3, 4 + (i % 3), Math.sin(a) * 3), vida: 1.3 });
+    }
+  }
+  function pousar() {
+    const p = heroi.position;
+    partes.para.visible = false;
+    // O lançador aparece num lugar livre, logo à frente, na direção do portal.
+    let x = p.x, z = p.z;
+    for (let i = 0; i < 40; i++) {
+      const d = 12 + i * .5, a = Math.atan2(PORTAL.x - p.x, PORTAL.z - p.z) + (i % 2 ? 1 : -1) * i * .06;
+      x = p.x + Math.sin(a) * d; z = p.z + Math.cos(a) * d;
+      if (Math.hypot(x, z) < LIMITE - 5 && obstaculos.every(o => Math.hypot(x - o.x, z - o.z) > o.r + 2)) break;
+    }
+    caixa.position.set(x, altura(x, z), z); caixa.visible = true; passo(1);
+  }
+  function abrirLoot(l) {
+    l.aberta = .01; l.estrela.visible = false; e.abertas++; tocar('caixa'); soltarEstrelas(l.g.position, 1.5);
+    // Todo prêmio é bom, e o sorteio pula o que não ajudaria agora.
+    const bons = [0, 1, 2, 3, 4, 5].filter(i => !(i === 0 && e.vida === CORACOES) && !(i === 5 && !e.poder) && !(i === 1 && !e.modo.ataque));
+    const i = bons[Math.floor(Math.random() * bons.length)];
+    if (i === 0) { e.vida = CORACOES; desenharVida(); }
+    if (i === 1) e.protegido = 10;
+    if (i === 2) e.corrida = 10;
+    if (i === 3) e.triplo = 15;
+    if (i === 4) porChapeu();
+    if (i === 5) e.poder = 0;
+    avisar(`🎁 ${PREMIOS[i][0]} ${PREMIOS[i][1]}`, false); falar('Caixa surpresa. ' + PREMIOS[i][1]);
   }
   function usarPoder() {
     if (e.poder > 0 || e.passo < 1) return;
@@ -263,10 +355,7 @@ export function criarJogo(THREE, eventos) {
     r.barra.scale.x = Math.max(.01, r.vida / r.max);
     if (r.vida > 0) return;
     e.robos.splice(e.robos.indexOf(r), 1); cena.remove(r.g); tocar('robo'); e.desligados++;
-    if (!ajustes.menosMovimento) for (let i = 0; i < 10; i++) {
-      const a = i * .628;
-      e.estrelas.push({ g: malha(geoEstrela, matEstrela, r.g.position.x, r.g.position.y + 1.7, r.g.position.z), v: new THREE.Vector3(Math.cos(a) * 3, 4 + (i % 3), Math.sin(a) * 3), vida: 1.3 });
-    }
+    soltarEstrelas(r.g.position, 1.7);
     if (e.robos.length) { desenharMissao(false); avisar(`Robô desligado! Faltam ${e.robos.length}.`); }
     else { passo(3); avisar('Todos desligados! Vá para o arco-íris.'); }
   }
@@ -276,23 +365,34 @@ export function criarJogo(THREE, eventos) {
     if (e.vida > 0) avisar(txt);
     else {
       e.vida = CORACOES; e.protegido = 6; e.zonaT = Math.max(0, e.zonaT - 60); mudarGuia(false);
-      const p = e.passo === 1 ? INICIO : { x: Math.sin(-14 * .07) * 5, z: -14 };
+      // Volta um pouco pelo caminho, sempre dentro do círculo.
+      const z = Math.min(100, heroi.position.z + 18, e.modo.zona ? PORTAL.z + raioZona() - 8 : 100), p = { x: caminho(z), z };
       heroi.position.set(p.x, altura(p.x, p.z), p.z);
       for (const r of e.raios) cena.remove(r.g); e.raios = [];
       avisar('Hora de descansar. Seus corações voltaram. Continue!');
     }
     desenharVida();
   }
-  const raioZona = () => 120 - 88 * Math.min(1, e.zonaT / e.modo.zona);
+  const raioZona = () => 230 - 192 * Math.min(1, e.zonaT / e.modo.zona);
 
   // ---------- Atualização ----------
   function atualizar(dt) {
     const p = heroi.position;
-    for (const k of ['recarga', 'poder', 'efeito', 'protegido']) e[k] = Math.max(0, e[k] - dt);
-    if (e.cair > 0) {
-      e.cair = Math.max(0, e.cair - dt * 5);
-      if (e.cair === 0) { partes.para.visible = false; passo(1); }
+    for (const k of ['recarga', 'poder', 'efeito', 'protegido', 'festa', 'corrida', 'triplo']) e[k] = Math.max(0, e[k] - dt);
+    if (onibus.visible) {
+      onibus.position.z -= 11 * dt; onibus.position.x = caminho(onibus.position.z) * .6;
+      if (!ajustes.menosMovimento) for (const h of helices) h.rotation.z += dt * 9;
+      // Depois do pulo, o ônibus continua dando voltas no céu.
+      if (onibus.position.z < -210) onibus.position.z = 210;
     }
+    if (e.noOnibus) {
+      p.copy(onibus.position).y += 1.5; heroi.rotation.y = Math.PI;
+      if (p.z < 45) pular();
+    } else if (e.cair > 0) {
+      e.cair = Math.max(0, e.cair - dt * 8);
+      if (e.cair === 0) pousar();
+    }
+    if (e.pulo > 0) { e.vy -= 20 * dt; e.pulo = Math.max(0, e.pulo + e.vy * dt); }
     // Movimento
     let mx = manche.x + (teclas.has('KeyD') || teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('KeyA') || teclas.has('ArrowLeft') ? 1 : 0);
     let my = manche.y + (teclas.has('KeyW') || teclas.has('ArrowUp') ? 1 : 0) - (teclas.has('KeyS') || teclas.has('ArrowDown') ? 1 : 0);
@@ -304,9 +404,10 @@ export function criarJogo(THREE, eventos) {
       dx = alvo.x - p.x; dz = alvo.z - p.z;
       vel = Math.hypot(dx, dz) > (e.passo === 2 ? 12 : .5) ? .9 : 0;
     }
-    const n = Math.hypot(dx, dz), andando = vel > .1 && n > .01;
+    if (forca > .15) e.festa = 0;
+    const n = Math.hypot(dx, dz), andando = vel > .1 && n > .01 && !e.noOnibus;
     if (andando) {
-      const v = vel * 7.5 * (e.h.id === 'brisa' && e.efeito > 0 ? 1.7 : 1) * dt;
+      const v = vel * 7.5 * Math.min(2.1, (e.correndo ? 1.4 : 1) * (e.corrida > 0 ? 1.5 : 1) * (e.h.id === 'brisa' && e.efeito > 0 ? 1.7 : 1)) * dt;
       dx /= n; dz /= n; p.x += dx * v; p.z += dz * v;
       const dif = Math.atan2(Math.sin(Math.atan2(dx, dz) - heroi.rotation.y), Math.cos(Math.atan2(dx, dz) - heroi.rotation.y));
       heroi.rotation.y += dif * Math.min(1, dt * 10);
@@ -314,7 +415,8 @@ export function criarJogo(THREE, eventos) {
       giroLivre = Math.max(0, giroLivre - dt);
       if (!giroLivre && (guia || my > .3)) angulo += Math.atan2(Math.sin(heroi.rotation.y - angulo), Math.cos(heroi.rotation.y - angulo)) * Math.min(1, dt * (guia ? 1.3 : .7));
     }
-    for (const o of obstaculos) {
+    // No alto não há árvore nem casa para bater.
+    if (e.cair < 7 && !e.noOnibus) for (const o of obstaculos) {
       const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz), min = o.r + .5;
       if (d < min && d > 0) {
         p.x = o.x + ox / d * min; p.z = o.z + oz / d * min;
@@ -323,20 +425,31 @@ export function criarJogo(THREE, eventos) {
     }
     const centro = Math.hypot(p.x, p.z);
     if (centro > LIMITE) { p.x *= LIMITE / centro; p.z *= LIMITE / centro; }
-    p.y = altura(p.x, p.z) + e.cair;
+    if (!e.noOnibus) p.y = altura(p.x, p.z) + e.cair + e.pulo;
 
     // Animação do herói
-    const calmo = ajustes.menosMovimento ? .4 : 1, balanco = andando && !e.cair ? Math.sin(tempo * 11) * .75 * calmo : 0;
+    const calmo = ajustes.menosMovimento ? .4 : 1, balanco = andando && !e.cair && !e.pulo ? Math.sin(tempo * 11) * .75 * calmo : 0;
     partes.pe.rotation.x = balanco; partes.pd.rotation.x = -balanco; partes.be.rotation.x = -balanco * .8;
     partes.bd.rotation.x = partes.lancador.visible ? -1.45 : balanco * .8;
     if (e.cair) partes.be.rotation.x = partes.bd.rotation.x = -2.8;
+    if (e.pulo) { partes.pe.rotation.x = -.7; partes.pd.rotation.x = .5; }
+    if (e.festa) {
+      partes.be.rotation.x = partes.bd.rotation.x = -2.7 + Math.sin(tempo * 8) * .3 * calmo;
+      if (!ajustes.menosMovimento) partes.corpo.rotation.y = (2.5 - e.festa) / 2.5 * Math.PI * 2;
+    } else partes.corpo.rotation.y = 0;
     partes.capa.rotation.x = .15 + (andando ? .5 : 0) * calmo;
     partes.corpo.position.y = Math.abs(balanco) * .1;
     partes.escudo.visible = e.protegido > 0 && !e.cair;
 
     // Itens
-    if (e.passo === 1 && Math.hypot(p.x - CAIXA.x, p.z - CAIXA.z) < 2.4) {
-      caixa.visible = false; partes.lancador.visible = true; tocar('item'); passo(2); avisar('Você pegou o lançador!');
+    if (e.passo === 1 && Math.hypot(p.x - caixa.position.x, p.z - caixa.position.z) < 2.4) {
+      caixa.visible = false; partes.lancador.visible = true; tocar('item'); passo(2); avisar('Você pegou o lançador! Aperte Lançar.');
+    }
+    if (e.passo > 0) for (const l of e.loot) {
+      if (l.aberta) { l.aberta = Math.min(1, l.aberta + dt * 2.5); l.tampa.rotation.x = -1.9 * l.aberta; } else {
+        if (!ajustes.menosMovimento) l.estrela.rotation.y += dt * 1.5;
+        if (Math.hypot(p.x - l.x, p.z - l.z) < 2.8) abrirLoot(l);
+      }
     }
     for (const c of [...e.coracoes]) {
       if (!ajustes.menosMovimento) c.g.rotation.y += dt * 1.2;
@@ -376,7 +489,7 @@ export function criarJogo(THREE, eventos) {
       let fim = r.vida <= 0;
       if (r.amigo) {
         const a = e.robos.find(k => Math.hypot(k.g.position.x - r.g.position.x, k.g.position.y + 1.7 - r.g.position.y, k.g.position.z - r.g.position.z) < 1.3);
-        if (a) { atingir(a, 1); fim = true; }
+        if (a) { atingir(a, r.dano); fim = true; }
       } else if (Math.hypot(p.x - r.g.position.x, p.y + 1.2 - r.g.position.y, p.z - r.g.position.z) < .9) { fim = true; machucar('Cuidado! Ande para o lado.'); }
       if (fim) { cena.remove(r.g); const i = e.raios.indexOf(r); if (i >= 0) e.raios.splice(i, 1); }
     }
@@ -384,7 +497,7 @@ export function criarJogo(THREE, eventos) {
       s.v.y -= 9 * dt; s.g.position.addScaledVector(s.v, dt); s.vida -= dt; s.g.scale.setScalar(Math.max(.01, s.vida));
       if (s.vida <= 0) { cena.remove(s.g); e.estrelas.splice(e.estrelas.indexOf(s), 1); }
     }
-    if (e.passo === 2 && (lancando || teclas.has('Space') || (ajustes.autoLancar && maisPerto(17)))) lancar();
+    if (e.passo === 2 && (lancando || teclas.has('KeyF') || teclas.has('Enter') || (ajustes.autoLancar && maisPerto(17)))) lancar();
     // Zona segura
     if (zona) {
       e.zonaT += dt;
@@ -393,7 +506,7 @@ export function criarJogo(THREE, eventos) {
         if (!e.avisouZona) { avisar('Volte para dentro do círculo roxo.'); e.avisouZona = true; }
         e.foraT += dt; if (e.foraT > 6) { e.foraT = 0; machucar('Fora do círculo. Siga a seta!'); }
       } else { e.foraT = 0; e.avisouZona = false; }
-    } else if (e.modo.zona) muro.scale.set(120, 1, 120);
+    } else if (e.modo.zona) muro.scale.set(230, 1, 230);
     // Onda do poder
     e.ondaT = Math.max(0, e.ondaT - dt); onda.visible = e.ondaT > 0;
     if (onda.visible) { onda.position.set(p.x, p.y + 1, p.z); onda.scale.setScalar(1 + (.8 - e.ondaT) * 15); }
@@ -407,26 +520,29 @@ export function criarJogo(THREE, eventos) {
       $('distancia').textContent = `${Math.round(Math.hypot(ax, az))} metros`;
     }
     const b = $('b-poder'); b.disabled = e.poder > 0 || e.passo < 1;
-    b.lastChild.textContent = e.poder > 0 ? `Espere ${Math.ceil(e.poder)}` : 'Poder';
+    rotulo('b-poder', e.poder > 0 ? `Espere ${Math.ceil(e.poder)}` : 'Poder');
+    $('b-guia').disabled = e.passo < 1; $('b-festa').disabled = e.passo < 1;
+    $('b-pular').classList.toggle('chamar', e.noOnibus);
     if (e.passo === 3 && Math.hypot(p.x - PORTAL.x, p.z - PORTAL.z) < 3) {
       estado = 'fim'; $('hud').hidden = true; tocar('vitoria');
-      eventos.vitoria(`${e.h.nome} desligou ${e.desligados} robôs e chegou ao portal. Parabéns!`);
+      eventos.vitoria(`${e.h.nome} desligou ${e.desligados} robôs, abriu ${e.abertas} caixas surpresa e chegou ao portal. Parabéns!`);
     }
     if (avisoT > 0 && (avisoT -= dt) <= 0) $('aviso').classList.remove('ver');
   }
 
   const olhar = new THREE.Vector3(), destino = new THREE.Vector3();
   function posicionarCamera(k) {
-    const p = heroi.position, d = 8.5;
+    const p = heroi.position, d = e.noOnibus ? 17 : e.cair > 6 ? 13 : 8.5;
     destino.set(p.x - Math.sin(angulo) * d * Math.cos(elev), p.y + 1.8 + Math.sin(elev) * d, p.z - Math.cos(angulo) * d * Math.cos(elev));
     destino.y = Math.max(destino.y, altura(destino.x, destino.z) + .8);
     camera.position.lerp(destino, k); olhar.set(p.x, p.y + 1.9, p.z); camera.lookAt(olhar);
   }
   function vitrine(h) {
     limparCena(); e = null; estado = 'menu'; vestir(h);
-    $('hud').hidden = true; farol.visible = muro.visible = onda.visible = false; caixa.visible = true;
-    heroi.position.set(0, altura(0, -34), -34); heroi.rotation.set(0, 0, 0);
-    camera.position.set(9, altura(9, -20) + 4.5, -20); camera.lookAt(0, altura(0, -34) + 2.2, -38);
+    $('hud').hidden = true; farol.visible = muro.visible = onda.visible = false; caixa.visible = false;
+    heroi.position.set(0, altura(0, -76), -76); heroi.rotation.set(0, 0, 0);
+    onibus.position.set(-14, 17, -98); onibus.rotation.set(0, .9, 0); onibus.visible = true;
+    camera.position.set(9, altura(9, -62) + 4.5, -62); camera.lookAt(0, altura(0, -76) + 2.2, -80);
   }
 
   // Avança o jogo em passos curtos, para nada atravessar nada quando o aparelho trava.
@@ -456,7 +572,8 @@ export function criarJogo(THREE, eventos) {
     if (estado !== 'jogando' || dt >= .1) return;
     soma += dt; quadros++;
     if (soma < 3) return;
-    if (quadros / soma < 35 && nitidez > .7) { nitidez = Math.max(.7, Math.min(nitidez, devicePixelRatio) - .25); tamanho(); }
+    // 30 quadros pode ser só economia de bateria do navegador; abaixo disso é lentidão.
+    if (quadros / soma < 25 && nitidez > .7) { nitidez = Math.max(.7, Math.min(nitidez, devicePixelRatio) - .25); tamanho(); }
     soma = quadros = 0;
   }
   function tamanho() {
@@ -470,10 +587,13 @@ export function criarJogo(THREE, eventos) {
   addEventListener('keydown', ev => {
     if (!jogando()) return;
     // Espaço e Enter continuam acionando um botão que esteja com foco.
-    if (ev.code === 'Space' && ev.target.tagName === 'BUTTON') return;
+    if ((ev.code === 'Space' || ev.code === 'Enter') && ev.target.tagName === 'BUTTON') return;
     if (ev.code === 'Space' || ev.code.startsWith('Arrow')) ev.preventDefault();
     teclas.add(ev.code);
     if (ev.repeat) return;
+    if (ev.code === 'Space') pular();
+    if (ev.code === 'KeyR' || ev.code.startsWith('Shift')) correr();
+    if (ev.code === 'KeyT') festejar();
     if (ev.code === 'KeyE') usarPoder();
     if (ev.code === 'KeyG') mudarGuia(!guia);
   });
@@ -504,6 +624,11 @@ export function criarJogo(THREE, eventos) {
   bl.addEventListener('pointerdown', () => { lancando = true; });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) bl.addEventListener(t, () => { lancando = false; });
   bl.addEventListener('click', () => { if (jogando()) lancar(); });
+  // Depois de um toque ou clique, o foco volta ao jogo e o Espaço continua pulando.
+  $('acoes').addEventListener('click', ev => { if (ev.detail) ev.target.closest('button')?.blur(); });
+  $('b-pular').onclick = () => { if (jogando()) pular(); };
+  $('b-correr').onclick = () => { if (jogando()) correr(); };
+  $('b-festa').onclick = () => { if (jogando()) festejar(); };
   $('b-poder').onclick = () => { if (jogando()) usarPoder(); };
   $('b-guia').onclick = () => mudarGuia(!guia);
 
@@ -511,6 +636,6 @@ export function criarJogo(THREE, eventos) {
     comecar, vitrine, sair: vitrine, jogando,
     pausar(v) { if (e) { estado = v ? 'pausa' : 'jogando'; teclas.clear(); lancando = false; soltarJoy(); $('hud').hidden = v; } },
     // Usado nos testes: avança o tempo e informa a situação.
-    avancar, situacao: () => ({ estado, passo: e?.passo, vida: e?.vida, robos: e?.robos.length, x: heroi.position.x, z: heroi.position.z, chamadas: renderer.info.render.calls }),
+    avancar, situacao: () => ({ estado, passo: e?.passo, vida: e?.vida, abertas: e?.abertas, y: heroi.position.y, robos: e?.robos.length, x: heroi.position.x, z: heroi.position.z, chamadas: renderer.info.render.calls }),
   };
 }

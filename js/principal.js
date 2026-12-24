@@ -1,4 +1,3 @@
-import { montarPagamento } from './pagamento.js';
 import { montarAjustes, aplicar, falar, ligarSom } from './conforto.js';
 
 const $ = id => document.getElementById(id);
@@ -9,12 +8,11 @@ const HEROIS = [
 ];
 const MODOS = [
   { id: 'calmo', nome: 'Calmo', icone: '🌤️', desc: 'Os robôs não atacam', robos: 6, vidaRobo: 3, ataque: 0, zona: 0 },
-  { id: 'aventura', nome: 'Aventura', icone: '🗺️', desc: 'Os robôs atacam devagar', robos: 12, vidaRobo: 5, ataque: 3.6, zona: 300 },
-  { id: 'desafio', nome: 'Desafio', icone: '🏆', desc: 'Mais robôs, mais rápido', robos: 20, vidaRobo: 7, ataque: 2, zona: 200 },
+  { id: 'aventura', nome: 'Aventura', icone: '🗺️', desc: 'Os robôs atacam devagar', robos: 12, vidaRobo: 5, ataque: 3.6, zona: 420 },
+  { id: 'desafio', nome: 'Desafio', icone: '🏆', desc: 'Mais robôs, mais rápido', robos: 20, vidaRobo: 7, ataque: 2, zona: 300 },
 ];
-let dourado = false, heroi = HEROIS[0], modo = MODOS[0], jogo = null;
+let heroi = HEROIS[0], modo = MODOS[0], jogo = null;
 const pilha = [];
-const vestido = () => dourado ? { ...heroi, cor: 0xd9a016, cor2: 0xfff0ae } : heroi;
 
 function mostrar(id, empilhar = true) {
   const atual = document.querySelector('.cartao[id^="t-"]:not([hidden])');
@@ -42,18 +40,18 @@ function opcoes(alvo, lista, escolher) {
     alvo.append(b);
   });
 }
-opcoes($('herois'), HEROIS, o => { heroi = o; jogo?.vitrine(vestido()); });
+opcoes($('herois'), HEROIS, o => { heroi = o; jogo?.vitrine(o); });
 opcoes($('modos'), MODOS, o => { modo = o; });
 montarAjustes($('lista-ajustes'));
 aplicar();
 
 function pausar() { if (jogo?.jogando()) { jogo.pausar(true); mostrar('t-pausa', false); } }
 function continuar() { mostrar(null); jogo.pausar(false); }
-function comecar() { ligarSom(); mostrar(null); jogo.comecar(vestido(), modo); }
+function comecar() { ligarSom(); mostrar(null); jogo.comecar(heroi, modo); }
 $('b-comecar').onclick = $('b-denovo').onclick = comecar;
 $('b-pausa').onclick = pausar;
 $('b-continuar').onclick = continuar;
-$('b-sair').onclick = $('b-inicio').onclick = () => { jogo.sair(vestido()); pilha.length = 0; mostrar('t-heroi', false); };
+$('b-sair').onclick = $('b-inicio').onclick = () => { jogo.sair(heroi); pilha.length = 0; mostrar('t-heroi', false); };
 addEventListener('keydown', e => {
   if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
   if (jogo?.jogando()) pausar(); else if (!$('t-pausa').hidden) continuar();
@@ -69,7 +67,6 @@ try {
       vitoria(texto) { $('resumo').textContent = texto; mostrar('t-vitoria', false); falar('Você conseguiu! ' + texto); },
     });
     jogo.vitrine(heroi);
-    montarPagamento($('pagamento'), () => { dourado = true; jogo.vitrine(vestido()); pilha.length = 0; mostrar('t-heroi', false); });
     $('b-entrar').disabled = false;
     $('b-entrar').onclick = () => { ligarSom(); pilha.length = 0; mostrar('t-heroi', false); };
     window.ilha = jogo;
