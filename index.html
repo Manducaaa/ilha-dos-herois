@@ -24,15 +24,18 @@
   <div id="joystick" aria-hidden="true"><div id="pino"></div></div>
   <div id="acoes">
     <button id="b-guia" class="redondo" aria-pressed="false">🧭<small>Me guia</small></button>
+    <button id="b-correr" class="redondo" aria-pressed="false">👟<small>Correr</small></button>
+    <button id="b-festa" class="redondo">🎉<small>Festa</small></button>
     <button id="b-poder" class="redondo">✨<small>Poder</small></button>
-    <button id="b-lancar" class="redondo grande">⚡<small>Lançar</small></button>
+    <button id="b-pular" class="redondo">🦘<small>Pular</small></button>
+    <button id="b-lancar" class="redondo">⚡<small>Lançar</small></button>
   </div>
 </div>
 
 <main id="telas">
   <section class="cartao" id="t-entrada">
     <h1>🏝️ Ilha dos Heróis</h1>
-    <p class="chamada">Desça na ilha. Desligue os robôs. Chegue ao portal!</p>
+    <p class="chamada">Pule do ônibus voador. Desligue os robôs. Chegue ao portal!</p>
     <button class="principal" id="b-entrar" disabled>▶️ Jogar</button>
     <button class="secundario" data-ir="t-ajustes">⚙️ Som, voz e conforto</button>
   </section>
@@ -42,7 +45,6 @@
     <div class="opcoes" id="herois" role="radiogroup" aria-label="Herói"></div>
     <h2>2. Escolha como jogar</h2>
     <div class="opcoes" id="modos" role="radiogroup" aria-label="Modo"></div>
-    <button class="secundario" data-ir="t-especial">⭐ Traje dourado</button>
     <button class="principal" id="b-comecar">▶️ Começar</button>
     <div class="linha">
       <button class="secundario" data-ir="t-ajuda">❓ Como jogar</button>
@@ -50,25 +52,22 @@
     </div>
   </section>
 
-  <section class="cartao" id="t-especial" hidden>
-    <h2>⭐ Traje dourado</h2>
-    <p>O traje muda só a cor do herói. O jogo inteiro é grátis sem ele.</p>
-    <div id="pagamento"></div>
-    <button class="secundario" data-voltar>⬅️ Voltar</button>
-  </section>
-
   <section class="cartao" id="t-ajuda" hidden>
     <h2>Como jogar</h2>
     <ol class="historia">
-      <li><b>🪂 Descer.</b> Você chega na ilha.</li>
+      <li><b>🚌 Pular do ônibus.</b> O paraquedas abre sozinho.</li>
       <li><b>📦 Pegar o lançador.</b> Ande até a luz azul.</li>
       <li><b>🤖 Desligar os robôs.</b> Eles viram estrelas. Ninguém se machuca.</li>
       <li><b>🌈 Entrar no portal.</b> Você venceu!</li>
     </ol>
+    <p>🎁 <b>Caixas surpresa:</b> chegue perto e elas abrem. São grátis e o prêmio é sempre bom.</p>
     <table>
       <tr><th scope="row">Andar</th><td>Setas, W A S D ou a bolinha na tela</td></tr>
       <tr><th scope="row">Olhar em volta</th><td>Arrastar o mouse ou o dedo</td></tr>
-      <tr><th scope="row">⚡ Lançar</th><td>Espaço. A mira é automática.</td></tr>
+      <tr><th scope="row">⚡ Lançar</th><td>Tecla F. A mira é automática.</td></tr>
+      <tr><th scope="row">🦘 Pular</th><td>Espaço</td></tr>
+      <tr><th scope="row">👟 Correr</th><td>Tecla R ou Shift. Aperte de novo para parar.</td></tr>
+      <tr><th scope="row">🎉 Festa</th><td>Tecla T. O herói comemora.</td></tr>
       <tr><th scope="row">✨ Poder</th><td>Tecla E</td></tr>
       <tr><th scope="row">🧭 Me guia</th><td>Tecla G. O herói anda sozinho até o lugar certo.</td></tr>
       <tr><th scope="row">⏸ Pausa</th><td>Tecla P ou Esc</td></tr>
@@ -114,7 +113,6 @@
   </section>
 </main>
 
-<script src="config.js"></script>
 <script type="module" src="js/principal.js"></script>
 </body>
 </html>

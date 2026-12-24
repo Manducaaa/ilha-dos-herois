@@ -31,11 +31,6 @@ table { border-collapse:collapse; } th,td { text-align:left; padding:8px; border
 .ajuste { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 0; border-top:1px solid #cfdbe4; min-height:60px; }
 .ajuste small { display:block; } .ajuste input[type=checkbox] { width:36px; height:36px; accent-color:var(--acao); flex:none; }
 .ajuste input[type=range] { width:42%; height:36px; accent-color:var(--acao); }
-.nota { background:#fff3cf; border-radius:12px; padding:12px; }
-#pagamento { display:flex; flex-direction:column; gap:14px; }
-#qr { align-self:center; width:220px; } #qr svg { width:100%; height:auto; display:block; }
-#pix-codigo { width:100%; height:84px; font-size:.8rem; padding:8px; border:2px solid var(--borda); border-radius:10px; font-family:monospace; }
-#codigo { width:100%; min-height:56px; padding:8px 14px; border:3px solid var(--borda); border-radius:12px; }
 
 #hud { position:fixed; inset:0; pointer-events:none; user-select:none; -webkit-user-select:none; }
 #hud button { pointer-events:auto; }
@@ -48,12 +43,15 @@ table { border-collapse:collapse; } th,td { text-align:left; padding:8px; border
 #b-pausa { position:absolute; right:14px; top:14px; }
 .redondo { width:84px; height:84px; border-radius:50%; background:rgba(255,255,255,.94); border:4px solid var(--fundo); font-size:1.6rem; line-height:1.1; padding:0; }
 .redondo small { display:block; font-size:12px; font-weight:700; }
-.redondo.grande { width:112px; height:112px; font-size:2.2rem; }
+
 .redondo[aria-pressed=true] { background:#a9e0d2; } .redondo:disabled { opacity:.55; }
-#acoes { position:absolute; right:18px; bottom:22px; display:flex; align-items:flex-end; gap:12px; }
+#acoes { position:absolute; right:18px; bottom:22px; display:grid; grid-template-columns:repeat(3,auto); gap:12px; }
+#b-lancar { background:#ffd98a; } #b-pular.chamar { background:#ffd98a; box-shadow:0 0 0 6px #fff; }
+html.poucos-botoes #b-correr, html.poucos-botoes #b-festa { display:none; }
+html.poucos-botoes #acoes { grid-template-columns:repeat(2,auto); }
 #joystick { position:absolute; left:22px; bottom:22px; width:140px; height:140px; border-radius:50%; background:rgba(255,255,255,.4); border:4px solid rgba(255,255,255,.85); pointer-events:auto; touch-action:none; }
 #pino { position:absolute; left:50%; top:50%; width:62px; height:62px; margin:-31px; border-radius:50%; background:#fff; border:4px solid var(--fundo); }
-#aviso { position:absolute; left:50%; bottom:180px; transform:translateX(-50%); background:var(--fundo); color:#fff; font-size:1.1rem; font-weight:700; padding:12px 22px; border-radius:18px; text-align:center; opacity:0; transition:opacity .4s; max-width:88vw; }
+#aviso { position:absolute; left:50%; bottom:230px; transform:translateX(-50%); background:var(--fundo); color:#fff; font-size:1.1rem; font-weight:700; padding:12px 22px; border-radius:18px; text-align:center; opacity:0; transition:opacity .4s; max-width:88vw; }
 #aviso.ver { opacity:1; }
 #bolha { width:170px; height:170px; border-radius:50%; margin:26px auto; background:#8fcfe0; animation:respirar 9s ease-in-out infinite; }
 html.menos-movimento #bolha { animation:none; } html.menos-movimento #aviso { transition:none; }
@@ -61,11 +59,11 @@ html.menos-movimento #bolha { animation:none; } html.menos-movimento #aviso { tr
 
 @media (max-width:700px) {
   #missao { top:104px; max-width:92vw; width:92vw; }
-  .redondo { width:70px; height:70px; } .redondo.grande { width:92px; height:92px; }
-  #acoes { right:12px; gap:8px; flex-wrap:wrap; justify-content:flex-end; width:160px; } #joystick { width:124px; height:124px; left:14px; }
+  .redondo { width:64px; height:64px; border-width:3px; font-size:1.35rem; } .redondo small { font-size:11px; }
+  #acoes { right:10px; gap:7px; } #joystick { width:124px; height:124px; left:14px; }
   #aviso { bottom:220px; width:88vw; } .cartao { padding:18px; }
 }
 @media (max-height:480px) {
   html, html.letra-grande { --base:15px; } #missao { top:8px; padding:6px 14px; } #passos { display:none; }
-  .redondo { width:62px; height:62px; } .redondo.grande { width:80px; height:80px; } #joystick { width:110px; height:110px; bottom:12px; } #acoes { bottom:12px; } #aviso { bottom:110px; }
+  .redondo { width:62px; height:62px; } #joystick { width:110px; height:110px; bottom:12px; } #acoes { bottom:12px; gap:8px; } #aviso { bottom:auto; top:90px; }
 }
